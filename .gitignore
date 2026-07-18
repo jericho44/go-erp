@@ -1,0 +1,49 @@
+# OS files
+.DS_Store
+Thumbs.db
+db.json
+
+# IDEs and editors
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.project
+.classpath
+.settings/
+
+# Node/Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+frontend/.env.development.local
+frontend/.env.test.local
+frontend/.env.production.local
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+
+# Go/Backend
+backend/bin/
+backend/out/
+backend/dist/
+backend/tmp/
+backend/main
+backend/api
+backend/.env
+backend/.env.local
+backend/coverage.out
+backend/debug
+
+# Docker / Local DB Data
+.docker/
+docker/db_data/
+
+# Redundant Dockerfiles in subfolders
+backend/Dockerfile
+frontend/Dockerfile
+
