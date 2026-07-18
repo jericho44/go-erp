@@ -1,6 +1,7 @@
 package response
 
 import (
+	"os"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -8,14 +9,14 @@ import (
 
 // PaginationMetadata represents standard pagination response metadata (Rule 116/117)
 type PaginationMetadata struct {
-	CurrentPage int  `json:"current_page"`
-	LastPage    int  `json:"last_page"`
-	PerPage     int  `json:"per_page"`
+	CurrentPage int   `json:"current_page"`
+	LastPage    int   `json:"last_page"`
+	PerPage     int   `json:"per_page"`
 	Total       int64 `json:"total"`
-	From        int  `json:"from"`
-	To          int  `json:"to"`
-	HasNext     bool `json:"has_next"`
-	HasPrevious bool `json:"has_previous"`
+	From        int   `json:"from"`
+	To          int   `json:"to"`
+	HasNext     bool  `json:"has_next"`
+	HasPrevious bool  `json:"has_previous"`
 }
 
 // MetaEnvelope represents standard meta metadata envelope
@@ -23,6 +24,7 @@ type MetaEnvelope struct {
 	Pagination *PaginationMetadata `json:"pagination,omitempty"`
 	RequestID  string              `json:"request_id"`
 	Timestamp  string              `json:"timestamp"`
+	Debug      interface{}         `json:"debug,omitempty"` // Only exposed when APP_DEBUG=true
 }
 
 // ResponseEnvelope represents standardized API response structure (Rule 69/116)
@@ -33,6 +35,12 @@ type ResponseEnvelope struct {
 	Meta    MetaEnvelope `json:"meta"`
 	Errors  interface{}  `json:"errors"`
 }
+
+// isDebugMode returns true when APP_DEBUG environment variable is "true"
+func isDebugMode() bool {
+	return os.Getenv("APP_DEBUG") == "true"
+}
+
 
 // GetRequestID gets request_id from gin context
 func GetRequestID(c *gin.Context) string {
@@ -57,6 +65,26 @@ func Success(c *gin.Context, status int, message string, data interface{}) {
 		Meta: MetaEnvelope{
 			RequestID: GetRequestID(c),
 			Timestamp: time.Now().UTC().Format(time.RFC3339),
+		},
+		Errors: nil,
+	})
+}
+
+// DebugSuccess sends a success response with an extra debug field in meta.
+// The debug field is only included when APP_DEBUG=true.
+func DebugSuccess(c *gin.Context, status int, message string, data interface{}, debug interface{}) {
+	var debugInfo interface{}
+	if isDebugMode() {
+		debugInfo = debug
+	}
+	c.JSON(status, ResponseEnvelope{
+		Success: true,
+		Message: message,
+		Data:    data,
+		Meta: MetaEnvelope{
+			RequestID: GetRequestID(c),
+			Timestamp: time.Now().UTC().Format(time.RFC3339),
+			Debug:     debugInfo,
 		},
 		Errors: nil,
 	})
@@ -114,6 +142,29 @@ func Error(c *gin.Context, status int, message string, errCode string, errors in
 		Meta: MetaEnvelope{
 			RequestID: GetRequestID(c),
 			Timestamp: time.Now().UTC().Format(time.RFC3339),
+		},
+		Errors: map[string]interface{}{
+			"code":    errCode,
+			"details": errors,
+		},
+	})
+}
+
+// DebugError sends an error response with an extra debug field in meta.
+// The debug field is only included when APP_DEBUG=true.
+func DebugError(c *gin.Context, status int, message string, errCode string, errors interface{}, debug interface{}) {
+	var debugInfo interface{}
+	if isDebugMode() {
+		debugInfo = debug
+	}
+	c.JSON(status, ResponseEnvelope{
+		Success: false,
+		Message: message,
+		Data:    nil,
+		Meta: MetaEnvelope{
+			RequestID: GetRequestID(c),
+			Timestamp: time.Now().UTC().Format(time.RFC3339),
+			Debug:     debugInfo,
 		},
 		Errors: map[string]interface{}{
 			"code":    errCode,
