@@ -35,6 +35,11 @@ import (
 	settingsCtrl "go-boilerplate/internal/modules/settings/controller"
 	settingsRoutes "go-boilerplate/internal/modules/settings/routes"
 
+	auditCtrl "go-boilerplate/internal/modules/audit/controller"
+	auditRoutes "go-boilerplate/internal/modules/audit/routes"
+	mfgCtrl "go-boilerplate/internal/modules/manufacturing/controller"
+	mfgRoutes "go-boilerplate/internal/modules/manufacturing/routes"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -53,6 +58,8 @@ func SetupRouter(
 	astCtrl assetCtrl.AssetController,
 	repCtrl reportCtrl.ReportController,
 	setCtrl settingsCtrl.SettingsController,
+	audCtrl auditCtrl.AuditController,
+	mfgCtrl_ mfgCtrl.ManufacturingController,
 	aSvc authSvc.AuthService,
 ) *gin.Engine {
 	// Set Gin mode
@@ -70,6 +77,9 @@ func SetupRouter(
 	router.Use(middleware.Recovery())
 	router.Use(middleware.CORS())
 	router.Use(middleware.RateLimiter(10.0, 20.0))
+
+	// Serve static uploads (company logos, etc.)
+	router.Static("/uploads", "./uploads")
 
 	// 2. Health & Readiness checks
 	router.GET("/health", func(c *gin.Context) {
@@ -95,7 +105,7 @@ func SetupRouter(
 	v1Group := router.Group("/api/v1")
 	{
 		// Wires up authentication module endpoints
-		authRoutes.RegisterRoutes(v1Group, aCtrl, config)
+		authRoutes.RegisterRoutes(v1Group, aCtrl, config, aSvc)
 
 		// Wires up example CRUD endpoints
 		exampleRoutes.RegisterRoutes(v1Group, exCtrl)
@@ -114,6 +124,8 @@ func SetupRouter(
 			assetRoutes.RegisterRoutes(protectedGroup, astCtrl, aSvc)
 			reportRoutes.RegisterRoutes(protectedGroup, repCtrl, aSvc)
 			settingsRoutes.RegisterRoutes(protectedGroup, setCtrl, aSvc)
+			auditRoutes.RegisterRoutes(protectedGroup, audCtrl, aSvc)
+			mfgRoutes.RegisterRoutes(protectedGroup, mfgCtrl_, aSvc)
 		}
 	}
 

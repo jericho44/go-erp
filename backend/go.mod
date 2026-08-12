@@ -13,6 +13,7 @@ require (
 	golang.org/x/crypto v0.33.0
 	gorm.io/driver/postgres v1.5.11
 	gorm.io/gorm v1.25.12
+	github.com/xuri/excelize/v2 v2.9.0
 )
 
 require (

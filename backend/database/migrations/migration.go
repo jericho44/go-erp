@@ -1,6 +1,7 @@
 package migrations
 
 import (
+	audit "go-boilerplate/internal/modules/audit/entity"
 	auth "go-boilerplate/internal/modules/auth/entity"
 	example "go-boilerplate/internal/modules/example/entity"
 	company "go-boilerplate/internal/modules/company/entity"
@@ -11,6 +12,7 @@ import (
 	sales "go-boilerplate/internal/modules/sales/entity"
 	finance "go-boilerplate/internal/modules/finance/entity"
 	asset "go-boilerplate/internal/modules/asset/entity"
+	manufacturing "go-boilerplate/internal/modules/manufacturing/entity"
 	settings "go-boilerplate/internal/modules/settings/entity"
 	"go-boilerplate/internal/logger"
 
@@ -97,6 +99,17 @@ func MigrateUp(db *gorm.DB) error {
 
 		// Settings Module
 		&settings.NumberingSequence{},
+		&settings.CompanyProfile{},
+		&settings.SystemConfig{},
+
+		// Manufacturing Module
+		&manufacturing.BillOfMaterial{},
+		&manufacturing.BOMItem{},
+		&manufacturing.ProductionOrder{},
+		&manufacturing.ProductionItem{},
+
+		// Audit Module
+		&audit.AuditLog{},
 	)
 	if err != nil {
 		logger.Error("Database migrations (up) failed", zap.Error(err))
@@ -113,6 +126,15 @@ func MigrateDown(db *gorm.DB) error {
 
 	// Drop tables with dependencies first to avoid constraint violation errors
 	tables := []interface{}{
+		&audit.AuditLog{},
+
+		&manufacturing.ProductionItem{},
+		&manufacturing.ProductionOrder{},
+		&manufacturing.BOMItem{},
+		&manufacturing.BillOfMaterial{},
+
+		&settings.SystemConfig{},
+		&settings.CompanyProfile{},
 		&settings.NumberingSequence{},
 
 		&asset.AssetDepreciation{},

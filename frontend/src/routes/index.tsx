@@ -23,6 +23,8 @@ const FinancePage = lazy(() => import("@/modules/finance/FinancePage"))
 const AssetPage = lazy(() => import("@/modules/asset/AssetPage"))
 const ReportPage = lazy(() => import("@/modules/report/ReportPage"))
 const SettingsPage = lazy(() => import("@/modules/settings/SettingsPage"))
+const ManufacturingPage = lazy(() => import("@/modules/manufacturing/ManufacturingPage"))
+const UserManagementPage = lazy(() => import("@/modules/users/UserManagementPage"))
 
 const LoadingFallback = () => (
   <div className="flex h-screen w-full items-center justify-center">
@@ -122,6 +124,22 @@ const router = createBrowserRouter([
         element: (
           <Suspense fallback={<LoadingFallback />}>
             <InventoryPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "manufacturing",
+        element: (
+          <Suspense fallback={<LoadingFallback />}>
+            <ManufacturingPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "users",
+        element: (
+          <Suspense fallback={<LoadingFallback />}>
+            <UserManagementPage />
           </Suspense>
         ),
       },

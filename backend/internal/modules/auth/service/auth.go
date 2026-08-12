@@ -19,6 +19,15 @@ type AuthService interface {
 	GetUserProfile(uuid string) (*dto.UserResponse, error)
 	GetUserRoles(userID uint64) ([]string, error)
 	GetUserPermissions(userID uint64) ([]string, error)
+
+	// User Management & RBAC
+	ListUsers(params helpers.PaginationParams) ([]dto.UserDetailResponse, int64, error)
+	GetUserDetail(uuid string) (*dto.UserDetailResponse, error)
+	UpdateUserStatus(uuid string, status string) error
+	AssignRolesToUser(userUUID string, roleUUIDs []string) error
+	AssignPermissionsToUser(userUUID string, perms []dto.UserPermissionInputDTO) error
+	ListRoles() ([]dto.RoleResponse, error)
+	ListPermissions() ([]dto.PermissionResponse, error)
 }
 
 type authService struct {
@@ -174,3 +183,133 @@ func (s *authService) GetUserRoles(userID uint64) ([]string, error) {
 func (s *authService) GetUserPermissions(userID uint64) ([]string, error) {
 	return s.repo.GetUserPermissions(userID)
 }
+
+func (s *authService) ListUsers(params helpers.PaginationParams) ([]dto.UserDetailResponse, int64, error) {
+	users, total, err := s.repo.ListUsers(params)
+	if err != nil {
+		return nil, 0, err
+	}
+	res := make([]dto.UserDetailResponse, len(users))
+	for i, u := range users {
+		roles, _ := s.repo.GetUserRoles(u.ID)
+		perms, _ := s.repo.GetUserPermissions(u.ID)
+		res[i] = dto.UserDetailResponse{
+			UserResponse: dto.UserResponse{
+				UUID:      u.UUID,
+				Name:      u.Name,
+				Email:     u.Email,
+				Status:    u.Status,
+				CreatedAt: u.CreatedAt,
+			},
+			Roles:       roles,
+			Permissions: perms,
+		}
+	}
+	return res, total, nil
+}
+
+func (s *authService) GetUserDetail(uuid string) (*dto.UserDetailResponse, error) {
+	user, err := s.repo.GetUserByUUID(uuid)
+	if err != nil {
+		return nil, apperr.NewNotFoundError("User not found")
+	}
+	roles, _ := s.repo.GetUserRoles(user.ID)
+	perms, _ := s.repo.GetUserPermissions(user.ID)
+	return &dto.UserDetailResponse{
+		UserResponse: dto.UserResponse{
+			UUID:      user.UUID,
+			Name:      user.Name,
+			Email:     user.Email,
+			Status:    user.Status,
+			CreatedAt: user.CreatedAt,
+		},
+		Roles:       roles,
+		Permissions: perms,
+	}, nil
+}
+
+func (s *authService) UpdateUserStatus(uuid string, status string) error {
+	user, err := s.repo.GetUserByUUID(uuid)
+	if err != nil {
+		return apperr.NewNotFoundError("User not found")
+	}
+	user.Status = status
+	return s.repo.UpdateUser(user)
+}
+
+func (s *authService) AssignRolesToUser(userUUID string, roleUUIDs []string) error {
+	user, err := s.repo.GetUserByUUID(userUUID)
+	if err != nil {
+		return apperr.NewNotFoundError("User not found")
+	}
+	var roleIDs []uint64
+	for _, rUUID := range roleUUIDs {
+		r, err := s.repo.GetRoleByUUID(rUUID)
+		if err == nil && r != nil {
+			roleIDs = append(roleIDs, r.ID)
+		}
+	}
+	return s.repo.SetUserRoles(user.ID, roleIDs)
+}
+
+func (s *authService) AssignPermissionsToUser(userUUID string, perms []dto.UserPermissionInputDTO) error {
+	user, err := s.repo.GetUserByUUID(userUUID)
+	if err != nil {
+		return apperr.NewNotFoundError("User not found")
+	}
+
+	allPerms, err := s.repo.ListPermissions()
+	if err != nil {
+		return err
+	}
+	permMap := make(map[string]uint64)
+	for _, p := range allPerms {
+		permMap[p.Name] = p.ID
+	}
+
+	var inputs []repository.UserPermInput
+	for _, p := range perms {
+		if pID, exists := permMap[p.PermissionName]; exists {
+			inputs = append(inputs, repository.UserPermInput{
+				PermissionID: pID,
+				IsAllowed:    p.IsAllowed,
+			})
+		}
+	}
+	return s.repo.SetUserPermissions(user.ID, inputs)
+}
+
+func (s *authService) ListRoles() ([]dto.RoleResponse, error) {
+	roles, err := s.repo.ListRoles()
+	if err != nil {
+		return nil, err
+	}
+	res := make([]dto.RoleResponse, len(roles))
+	for i, r := range roles {
+		perms, _ := s.repo.GetRolePermissions(r.ID)
+		res[i] = dto.RoleResponse{
+			UUID:        r.UUID,
+			Name:        r.Name,
+			Description: r.Description,
+			Permissions: perms,
+		}
+	}
+	return res, nil
+}
+
+func (s *authService) ListPermissions() ([]dto.PermissionResponse, error) {
+	perms, err := s.repo.ListPermissions()
+	if err != nil {
+		return nil, err
+	}
+	res := make([]dto.PermissionResponse, len(perms))
+	for i, p := range perms {
+		res[i] = dto.PermissionResponse{
+			UUID:        p.UUID,
+			Name:        p.Name,
+			Description: p.Description,
+		}
+	}
+	return res, nil
+}
+

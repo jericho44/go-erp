@@ -24,6 +24,8 @@ import {
   Tag,
   Percent,
   Globe,
+  Factory,
+  Shield,
   ChevronLeft,
   ChevronRight,
   ChevronDown
@@ -71,8 +73,10 @@ const DashboardLayout = () => {
     { to: "/dashboard", icon: LayoutDashboard, label: "Overview" },
     { to: "/dashboard/company", icon: Building2, label: "Company" },
     { to: "/dashboard/employees", icon: Briefcase, label: "Employees" },
+    { to: "/dashboard/users", icon: Shield, label: "User Management" },
     // Master Data is handled separately as collapsible parent
     { to: "/dashboard/inventory", icon: Package, label: "Inventory" },
+    { to: "/dashboard/manufacturing", icon: Factory, label: "Manufacturing" },
     { to: "/dashboard/purchasing", icon: ShoppingCart, label: "Purchasing" },
     { to: "/dashboard/sales", icon: TrendingUp, label: "Sales" },
     { to: "/dashboard/finance", icon: Coins, label: "Finance" },

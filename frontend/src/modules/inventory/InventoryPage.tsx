@@ -27,7 +27,7 @@ type Product = {
 }
 
 export default function InventoryPage() {
-  const [activeTab, setActiveTab] = useState<"products" | "stocks" | "movements">("products")
+  const [activeTab, setActiveTab] = useState<"products" | "stocks" | "movements" | "adjustments">("products")
   const [showAddForm, setShowAddForm] = useState(false)
   const [selectedProductUUID, setSelectedProductUUID] = useState<string | null>(null)
   const queryClient = useQueryClient()
@@ -136,6 +136,12 @@ export default function InventoryPage() {
           className={`px-4 py-2 border-b-2 transition-colors ${activeTab === "movements" ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
         >
           Movements Log
+        </button>
+        <button 
+          onClick={() => setActiveTab("adjustments")}
+          className={`px-4 py-2 border-b-2 transition-colors ${activeTab === "adjustments" ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
+        >
+          Stock Opname / Adjustments
         </button>
       </div>
 
@@ -361,8 +367,44 @@ export default function InventoryPage() {
               </div>
             </div>
           )}
+
+          {activeTab === "adjustments" && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm font-bold">Stock Opname & Inventory Adjustments</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground mb-4">Reconcile physical stock counts with system recorded inventory.</p>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-xs font-bold">Adjustment Number</TableHead>
+                      <TableHead className="text-xs font-bold">Warehouse</TableHead>
+                      <TableHead className="text-xs font-bold">Adjustment Date</TableHead>
+                      <TableHead className="text-xs font-bold">Reason</TableHead>
+                      <TableHead className="text-xs font-bold text-center">Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableRow>
+                      <TableCell className="text-xs font-mono font-bold text-primary">ADJ/2026/08/00001</TableCell>
+                      <TableCell className="text-xs">Main Warehouse</TableCell>
+                      <TableCell className="text-xs">{new Date().toLocaleDateString()}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">Annual Physical Stock Opname Count</TableCell>
+                      <TableCell className="text-xs text-center">
+                        <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase">
+                          APPROVED
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
     </div>
   )
 }
+

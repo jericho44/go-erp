@@ -18,12 +18,16 @@ type ReportController interface {
 	GetSalesReport(c *gin.Context)
 	GetPurchaseReport(c *gin.Context)
 	GetFinanceReport(c *gin.Context)
+	GetTrialBalance(c *gin.Context)
+	GetIncomeStatement(c *gin.Context)
+	GetBalanceSheet(c *gin.Context)
 
-	// CSV downloads
+	// Downloads
 	ExportInventoryCSV(c *gin.Context)
 	ExportSalesCSV(c *gin.Context)
 	ExportPurchaseCSV(c *gin.Context)
 	ExportFinanceCSV(c *gin.Context)
+	ExportReportExcel(c *gin.Context)
 }
 
 type reportControllerImpl struct {
@@ -181,3 +185,71 @@ func (ctrl *reportControllerImpl) ExportFinanceCSV(c *gin.Context) {
 	}
 	writer.Flush()
 }
+
+func (ctrl *reportControllerImpl) GetTrialBalance(c *gin.Context) {
+	from := c.Query("from")
+	to := c.Query("to")
+	res, err := ctrl.svc.GetTrialBalance(from, to)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, err.Error(), string(apperr.ErrCodeSystem), nil)
+		return
+	}
+	response.Success(c, http.StatusOK, "Trial Balance retrieved successfully", res)
+}
+
+func (ctrl *reportControllerImpl) GetIncomeStatement(c *gin.Context) {
+	from := c.Query("from")
+	to := c.Query("to")
+	res, err := ctrl.svc.GetIncomeStatement(from, to)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, err.Error(), string(apperr.ErrCodeSystem), nil)
+		return
+	}
+	response.Success(c, http.StatusOK, "Income Statement retrieved successfully", res)
+}
+
+func (ctrl *reportControllerImpl) GetBalanceSheet(c *gin.Context) {
+	asOf := c.Query("as_of")
+	res, err := ctrl.svc.GetBalanceSheet(asOf)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, err.Error(), string(apperr.ErrCodeSystem), nil)
+		return
+	}
+	response.Success(c, http.StatusOK, "Balance Sheet retrieved successfully", res)
+}
+
+func (ctrl *reportControllerImpl) ExportReportExcel(c *gin.Context) {
+	reportType := c.DefaultQuery("type", "trial_balance")
+	var data []map[string]interface{}
+	var err error
+
+	switch reportType {
+	case "inventory":
+		data, err = ctrl.svc.GetInventoryReport()
+	case "sales":
+		data, err = ctrl.svc.GetSalesReport()
+	case "purchase":
+		data, err = ctrl.svc.GetPurchaseReport()
+	case "trial_balance":
+		data, err = ctrl.svc.GetTrialBalance(c.Query("from"), c.Query("to"))
+	default:
+		data, err = ctrl.svc.GetFinanceReport()
+	}
+
+	if err != nil {
+		c.String(http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	excelBytes, err := ctrl.svc.ExportReportToExcel(reportType, data)
+	if err != nil {
+		c.String(http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	filename := fmt.Sprintf("%s_report.xlsx", reportType)
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filename))
+	c.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	c.Data(http.StatusOK, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", excelBytes)
+}
+
